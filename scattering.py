@@ -70,13 +70,16 @@ def schw_V_max(spin, l):
 
 def schw_J_spin(z, spin):
     """Closed-form reduction-of-order integral J_{s_f}(r) for l = s_f."""
-    if z > 4.0:
-        # Use the positive tail series at large r to avoid cancellation.
+    if z > 1.0:
+        # Use the positive tail series for z > 1 to avoid float64 cancellation.
         u = 1.0 / (1.0 + math.exp(z))
         val = 0.0
         term = u ** (2 * spin + 1)
-        for k in range(2 * spin + 1, 2 * spin + 45):
-            val += term / k
+        for k in range(2 * spin + 1, 2 * spin + 65):
+            add = term / k
+            val += add
+            if add < 1e-17 * val:
+                break
             term *= u
         return val / (2.0 ** (2 * spin + 1))
 
@@ -106,9 +109,9 @@ def schw_y_pm(z, spin, l):
 
     if spin == 0 and l == 1:
         yp = f * (2.0 * r - 1.0) / (r * (r - 1.0))
-        if z > 4.0:
+        if z > 1.0:
             invx = 1.0 / (r - 1.0)
-            q1 = sum((invx ** (2 * k)) / (2 * k + 1) for k in range(1, 22))
+            q1 = sum((invx ** (2 * k)) / (2 * k + 1) for k in range(1, 35))
         else:
             q1 = 0.5 * (r - 1.0) * schw_neg_ln_f(z) - 1.0
         sv = 1.0 / (2.0 * r * r * (r - 1.0) * q1)
@@ -160,7 +163,7 @@ def exact_T_schw(omega, spin=0, l=0, r_mult=None, z_min=-30.0, dz_cap=0.02):
 def eval_I_hw_schw(omega, spin=0, l=0, z_min=-50.0, r_mult=2000.0, n_pts=40000):
     """Evaluate I[h_omega] on Schwarzschild using composite Simpson's rule
     plus the exact boundary term F_omega and analytic outer tail."""
-    r_max = max(r_mult / omega, 1e4 / math.sqrt(omega)) if l == 0 else (r_mult / omega)
+    r_max = max(r_mult / omega, 1e4 / math.sqrt(omega)) if l == 0 else max(r_mult / omega, 5e4)
     z_max = math.log(0.5 * r_max)
     if n_pts % 2 == 1:
         n_pts += 1
@@ -186,7 +189,7 @@ def eval_I_hw_schw(omega, spin=0, l=0, z_min=-50.0, r_mult=2000.0, n_pts=40000):
 
     # At z_min = -50, theta_omega is O(e^{-50}), so the left tail is -F(z_min).
     if l == 0:
-        right_tail = 1.0 / (2.0 * omega * r_max * r_max)
+        right_tail = 0.75 / (omega * r_max * r_max)
     else:
         right_tail = l * (l + 1) / (omega * r_max)
     return I_core + boundary_F(z_max) - boundary_F(z_min) + right_tail
@@ -470,7 +473,8 @@ def sv_regbh_eval_I(omega, M=1.0, a=1.5, z_min=-60.0, n_pts=30000):
 
     R_end = 2.0 * M * (1.0 + math.exp(z_max))
     right_tail = 0.5 * math.asinh(1.0 / (2.0 * omega * R_end))
-    # Near the horizon, dr_*/dz -> 2M / sqrt(1 - a^2/(4M^2)) = 4 M^2 / sqrt(4M^2 - a^2).
-    rstar_left = (4.0 * M * M / root) * (-z_min)
+    # Near the horizon, 2 R_H^2 J(z) = 2 * (4 M^2 / root) * (-z + z_offset) + O(e^z).
+    z_offset = math.log((2.0 * u_H * u_H * (2.0 * M + a)) / (M * (1.0 + u_H) * (1.0 + u_H)))
+    rstar_left = (4.0 * M * M / root) * (-z_min + z_offset)
     left_tail = 0.5 * math.asinh(1.0 / (2.0 * omega * rstar_left))
     return I_core + right_tail + left_tail

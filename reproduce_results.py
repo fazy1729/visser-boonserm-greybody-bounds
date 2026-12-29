@@ -42,7 +42,7 @@ def run_table1():
 
     max_grid_diff = 0.0
     for w in [0.200, 0.100, 0.050, 0.020, 0.010, 0.005, 0.001]:
-        T0, eta, _ = exact_T_schw(w, spin=0, l=0)
+        T0, eta, _ = exact_T_schw(w, spin=0, l=0, dz_cap=0.01)
         I_hw = eval_I_hw_schw(w, spin=0, l=0)
         T_hw = 1.0 / (math.cosh(I_hw) ** 2)
         I800, _, _, _, _ = solve_schw_l0(w, N=800)
@@ -137,7 +137,7 @@ def run_table3():
         planck = 1.0 / (2.0 * math.pi * math.expm1(8.0 * math.pi * w))
 
         T0, _, _ = exact_T_schw(w, spin=0, l=0)
-        I_star, _, _, _, _ = solve_schw_l0(w, N=400)
+        I_star, _, _, _, _ = solve_schw_l0(w, N=600)
         T_star = 1.0 / (math.cosh(I_star) ** 2)
         I_const = 1.0 / (8.0 * w)
         T_const = 0.0 if I_const > 350.0 else 1.0 / (math.cosh(I_const) ** 2)
@@ -167,7 +167,7 @@ def run_table3():
     # Total scalar luminosity summed over l = 0..3 as a benchmark check.
     # Start from the l = 0 exact luminosity already computed above, then add l = 1, 2, 3.
     P_by_l = {0: lum["exact"]}
-    n_steps = 60
+    n_steps = 80
     dw_l = w_max / n_steps
     for l in [1, 2, 3]:
         s_l = 0.0
